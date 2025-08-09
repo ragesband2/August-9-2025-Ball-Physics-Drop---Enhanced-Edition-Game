@@ -1,0 +1,1399 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ball Physics Drop - Enhanced Edition</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background: linear-gradient(135deg, #1a2a6c, #b21f1f, #1a2a6c);
+            color: #fff;
+            overflow-x: hidden;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        .header h1 {
+            font-size: 3rem;
+            margin-bottom: 10px;
+            text-shadow: 0 0 10px rgba(255, 255, 255, 0.5);
+        }
+
+        .tab-container {
+            display: flex;
+            justify-content: center;
+            margin-bottom: 20px;
+        }
+
+        .tab-button {
+            background: rgba(255, 255, 255, 0.1);
+            border: none;
+            color: white;
+            padding: 15px 30px;
+            font-size: 1.2rem;
+            cursor: pointer;
+            transition: all 0.3s;
+            border-radius: 10px 10px 0 0;
+            margin: 0 5px;
+        }
+
+        .tab-button:hover {
+            background: rgba(255, 255, 255, 0.2);
+        }
+
+        .tab-button.active {
+            background: rgba(255, 255, 255, 0.3);
+            border-bottom: 3px solid #ff6b6b;
+        }
+
+        .tab-content {
+            display: none;
+            background: rgba(0, 0, 0, 0.7);
+            border-radius: 15px;
+            padding: 20px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        /* Game Styles */
+        .game-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .game-info {
+            display: flex;
+            justify-content: space-between;
+            width: 100%;
+            max-width: 800px;
+            margin-bottom: 20px;
+            background: rgba(0, 0, 0, 0.5);
+            padding: 15px;
+            border-radius: 10px;
+        }
+
+        .game-info div {
+            font-size: 1.2rem;
+        }
+
+        .game-info .timer {
+            color: #FFD700;
+            font-weight: bold;
+        }
+
+        .game-info .lives {
+            color: #FF6B6B;
+            font-weight: bold;
+        }
+
+        .game-canvas-container {
+            position: relative;
+            border: 3px solid #ff6b6b;
+            border-radius: 10px;
+            overflow: hidden;
+            box-shadow: 0 0 20px rgba(255, 107, 107, 0.5);
+        }
+
+        #gameCanvas {
+            display: block;
+            background: linear-gradient(to bottom, #87CEEB, #1E90FF);
+            cursor: crosshair;
+        }
+
+        .game-controls {
+            margin-top: 20px;
+            display: flex;
+            gap: 15px;
+        }
+
+        .game-button {
+            background: #ff6b6b;
+            border: none;
+            color: white;
+            padding: 12px 25px;
+            font-size: 1.1rem;
+            border-radius: 30px;
+            cursor: pointer;
+            transition: all 0.3s;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.3);
+        }
+
+        .game-button:hover {
+            background: #ff5252;
+            transform: translateY(-2px);
+            box-shadow: 0 6px 12px rgba(0, 0, 0, 0.4);
+        }
+
+        .game-button:active {
+            transform: translateY(0);
+        }
+
+        .level-selector {
+            margin-top: 20px;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            justify-content: center;
+            max-width: 800px;
+        }
+
+        .level-button {
+            width: 50px;
+            height: 50px;
+            background: rgba(255, 255, 255, 0.1);
+            border: 2px solid #ff6b6b;
+            color: white;
+            font-size: 1.1rem;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .level-button:hover {
+            background: rgba(255, 107, 107, 0.3);
+        }
+
+        .level-button.completed {
+            background: rgba(76, 175, 80, 0.5);
+            border-color: #4CAF50;
+        }
+
+        .level-button.current {
+            background: rgba(255, 107, 107, 0.5);
+            transform: scale(1.1);
+        }
+
+        /* HUD Encyclopedia Styles */
+        .encyclopedia-container {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+            gap: 20px;
+        }
+
+        .hud-category {
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 10px;
+            padding: 20px;
+            transition: all 0.3s;
+        }
+
+        .hud-category:hover {
+            background: rgba(255, 255, 255, 0.15);
+            transform: translateY(-5px);
+            box-shadow: 0 10px 20px rgba(0, 0, 0, 0.2);
+        }
+
+        .category-title {
+            font-size: 1.5rem;
+            margin-bottom: 15px;
+            color: #ff6b6b;
+            border-bottom: 2px solid #ff6b6b;
+            padding-bottom: 5px;
+        }
+
+        .hud-element {
+            margin-bottom: 15px;
+            padding: 10px;
+            background: rgba(0, 0, 0, 0.2);
+            border-radius: 8px;
+            transition: all 0.3s;
+        }
+
+        .hud-element:hover {
+            background: rgba(0, 0, 0, 0.3);
+        }
+
+        .element-number {
+            display: inline-block;
+            width: 30px;
+            height: 30px;
+            background: #ff6b6b;
+            color: white;
+            text-align: center;
+            line-height: 30px;
+            border-radius: 50%;
+            margin-right: 10px;
+            font-weight: bold;
+        }
+
+        .element-name {
+            font-weight: bold;
+            font-size: 1.1rem;
+        }
+
+        .element-description {
+            margin-top: 5px;
+            font-size: 0.9rem;
+            color: #ddd;
+        }
+
+        /* Voice Control Panel */
+        .voice-controls {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            background: rgba(0, 0, 0, 0.7);
+            border-radius: 10px;
+            padding: 15px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            z-index: 100;
+        }
+
+        .voice-toggle {
+            background: #4CAF50;
+            border: none;
+            color: white;
+            padding: 10px 15px;
+            border-radius: 5px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .voice-toggle:hover {
+            background: #45a049;
+        }
+
+        .voice-toggle.disabled {
+            background: #f44336;
+        }
+
+        .voice-volume {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .volume-slider {
+            width: 100px;
+        }
+
+        /* Notification */
+        .notification {
+            position: fixed;
+            top: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(0, 0, 0, 0.8);
+            color: white;
+            padding: 15px 25px;
+            border-radius: 30px;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.3);
+            z-index: 1000;
+            opacity: 0;
+            transition: opacity 0.3s;
+        }
+
+        .notification.show {
+            opacity: 1;
+        }
+
+        /* Game Over Modal */
+        .game-over-modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.8);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 2000;
+        }
+
+        .game-over-content {
+            background: linear-gradient(135deg, #1a2a6c, #b21f1f);
+            padding: 30px;
+            border-radius: 15px;
+            text-align: center;
+            max-width: 500px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+        }
+
+        .game-over-content h2 {
+            font-size: 2.5rem;
+            margin-bottom: 20px;
+            color: #ff6b6b;
+        }
+
+        .game-over-content p {
+            font-size: 1.2rem;
+            margin-bottom: 30px;
+        }
+
+        .game-over-button {
+            background: #ff6b6b;
+            border: none;
+            color: white;
+            padding: 15px 30px;
+            font-size: 1.2rem;
+            border-radius: 30px;
+            cursor: pointer;
+            transition: all 0.3s;
+            margin: 0 10px;
+        }
+
+        .game-over-button:hover {
+            background: #ff5252;
+            transform: translateY(-2px);
+        }
+
+        /* Lives Display */
+        .lives-display {
+            display: flex;
+            gap: 5px;
+        }
+
+        .life-icon {
+            width: 30px;
+            height: 30px;
+            background: #ff6b6b;
+            border-radius: 50%;
+            position: relative;
+        }
+
+        .life-icon.lost {
+            background: #333;
+        }
+
+        .life-icon::before {
+            content: '♥';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            color: white;
+            font-size: 16px;
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .header h1 {
+                font-size: 2rem;
+            }
+            
+            .game-info {
+                flex-direction: column;
+                gap: 10px;
+            }
+            
+            .encyclopedia-container {
+                grid-template-columns: 1fr;
+            }
+            
+            .voice-controls {
+                bottom: 10px;
+                right: 10px;
+                padding: 10px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>Ball Physics Drop - Enhanced Edition</h1>
+            <p>Drop the ball, hover to guide it to the exit before time runs out!</p>
+        </div>
+
+        <div class="tab-container">
+            <button class="tab-button active" onclick="openTab(event, 'gameTab')">Ball Physics Drop Game</button>
+            <button class="tab-button" onclick="openTab(event, 'encyclopediaTab')">HUD Design Encyclopedia</button>
+        </div>
+
+        <div id="gameTab" class="tab-content active">
+            <div class="game-container">
+                <div class="game-info">
+                    <div>Level: <span id="currentLevel">1</span>/100</div>
+                    <div>Score: <span id="currentScore">0</span></div>
+                    <div class="timer">Time: <span id="timeLeft">30</span>s</div>
+                    <div class="lives">Lives: <span id="livesDisplay" class="lives-display"></span></div>
+                </div>
+
+                <div class="game-canvas-container">
+                    <canvas id="gameCanvas" width="800" height="600"></canvas>
+                </div>
+
+                <div class="game-controls">
+                    <button class="game-button" onclick="dropBall()">Drop Ball</button>
+                    <button class="game-button" onclick="resetLevel()">Reset Level</button>
+                    <button class="game-button" onclick="togglePause()">Pause/Resume</button>
+                </div>
+
+                <div class="level-selector" id="levelSelector"></div>
+            </div>
+        </div>
+
+        <div id="encyclopediaTab" class="tab-content">
+            <div class="encyclopedia-container" id="encyclopediaContainer"></div>
+        </div>
+    </div>
+
+    <div class="voice-controls">
+        <button class="voice-toggle" id="voiceToggle" onclick="toggleVoice()">Voice: ON</button>
+        <div class="voice-volume">
+            <span>Volume:</span>
+            <input type="range" class="volume-slider" id="volumeSlider" min="0" max="100" value="70">
+        </div>
+    </div>
+
+    <div class="notification" id="notification"></div>
+
+    <div class="game-over-modal" id="gameOverModal">
+        <div class="game-over-content">
+            <h2 id="gameOverTitle">Game Over</h2>
+            <p id="gameOverMessage">You've run out of lives!</p>
+            <button class="game-over-button" onclick="restartGame()">Restart Game</button>
+            <button class="game-over-button" onclick="closeGameOver()">Continue</button>
+        </div>
+    </div>
+
+    <script>
+        // Game Variables
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        
+        let currentLevel = 1;
+        let score = 0;
+        let attempts = 0;
+        let gameRunning = false;
+        let gamePaused = false;
+        let ball = null;
+        let obstacles = [];
+        let exit = null;
+        let gravity = 0.2;
+        let friction = 0.99;
+        let bounce = 0.7;
+        let voiceEnabled = true;
+        let completedLevels = [];
+        let lives = 3;
+        let timeLeft = 30;
+        let timerInterval = null;
+        let mouseX = 0;
+        let mouseY = 0;
+        let isMouseOverBall = false;
+        
+        // Sound effects
+        const sounds = {
+            drop: new Audio('data:audio/wav;base64,UklGRnoGAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQoGAACBhYqFbF1fdJivrJBhNjVgodDbq2EcBj+a2/LDciUFLIHO8tiJNwgZaLvt559NEAxQp+PwtmMcBjiR1/LMeSwFJHfH8N2QQAoUXrTp66hVFApGn+DyvmwhBiuBzvLZiTYIG2m98OScTgwOUarm7blmFgU7k9n1unEiBC13yO/eizEIHWq+8+OWT'),
+            bounce: new Audio('data:audio/wav;base64,UklGRnoGAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQoGAACBhYqFbF1fdJivrJBhNjVgodDbq2EcBj+a2/LDciUFLIHO8tiJNwgZaLvt559NEAxQp+PwtmMcBjiR1/LMeSwFJHfH8N2QQAoUXrTp66hVFApGn+DyvmwhBiuBzvLZiTYIG2m98OScTgwOUarm7blmFgU7k9n1unEiBC13yO/eizEIHWq+8+OWT'),
+            exit: new Audio('data:audio/wav;base64,UklGRnoGAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQoGAACBhYqFbF1fdJivrJBhNjVgodDbq2EcBj+a2/LDciUFLIHO8tiJNwgZaLvt559NEAxQp+PwtmMcBjiR1/LMeSwFJHfH8N2QQAoUXrTp66hVFApGn+DyvmwhBiuBzvLZiTYIG2m98OScTgwOUarm7blmFgU7k9n1unEiBC13yO/eizEIHWq+8+OWT'),
+            levelComplete: new Audio('data:audio/wav;base64,UklGRnoGAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQoGAACBhYqFbF1fdJivrJBhNjVgodDbq2EcBj+a2/LDciUFLIHO8tiJNwgZaLvt559NEAxQp+PwtmMcBjiR1/LMeSwFJHfH8N2QQAoUXrTp66hVFApGn+DyvmwhBiuBzvLZiTYIG2m98OScTgwOUarm7blmFgU7k9n1unEiBC13yO/eizEIHWq+8+OWT'),
+            gameOver: new Audio('data:audio/wav;base64,UklGRnoGAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQoGAACBhYqFbF1fdJivrJBhNjVgodDbq2EcBj+a2/LDciUFLIHO8tiJNwgZaLvt559NEAxQp+PwtmMcBjiR1/LMeSwFJHfH8N2QQAoUXrTp66hVFApGn+DyvmwhBiuBzvLZiTYIG2m98OScTgwOUarm7blmFgU7k9n1unEiBC13yO/eizEIHWq+8+OWT'),
+            timerWarning: new Audio('data:audio/wav;base64,UklGRnoGAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQoGAACBhYqFbF1fdJivrJBhNjVgodDbq2EcBj+a2/LDciUFLIHO8tiJNwgZaLvt559NEAxQp+PwtmMcBjiR1/LMeSwFJHfH8N2QQAoUXrTp66hVFApGn+DyvmwhBiuBzvLZiTYIG2m98OScTgwOUarm7blmFgU7k9n1unEiBC13yO/eizEIHWq+8+OWT')
+        };
+
+        // Initialize level selector
+        function initLevelSelector() {
+            const levelSelector = document.getElementById('levelSelector');
+            levelSelector.innerHTML = '';
+            
+            for (let i = 1; i <= 100; i++) {
+                const levelButton = document.createElement('button');
+                levelButton.className = 'level-button';
+                levelButton.textContent = i;
+                levelButton.onclick = () => loadLevel(i);
+                
+                if (completedLevels.includes(i)) {
+                    levelButton.classList.add('completed');
+                }
+                
+                if (i === currentLevel) {
+                    levelButton.classList.add('current');
+                }
+                
+                levelSelector.appendChild(levelButton);
+            }
+        }
+
+        // Update lives display
+        function updateLivesDisplay() {
+            const livesDisplay = document.getElementById('livesDisplay');
+            livesDisplay.innerHTML = '';
+            
+            for (let i = 0; i < 3; i++) {
+                const lifeIcon = document.createElement('div');
+                lifeIcon.className = 'life-icon';
+                if (i >= lives) {
+                    lifeIcon.classList.add('lost');
+                }
+                livesDisplay.appendChild(lifeIcon);
+            }
+        }
+
+        // Start timer
+        function startTimer() {
+            clearInterval(timerInterval);
+            timeLeft = 30 + Math.floor(currentLevel / 10); // Increase time with levels
+            document.getElementById('timeLeft').textContent = timeLeft;
+            
+            timerInterval = setInterval(() => {
+                if (!gamePaused && gameRunning) {
+                    timeLeft--;
+                    document.getElementById('timeLeft').textContent = timeLeft;
+                    
+                    // Warning when time is low
+                    if (timeLeft <= 5) {
+                        document.getElementById('timeLeft').style.color = '#FF0000';
+                        if (timeLeft === 5) {
+                            playSound('timerWarning');
+                            speak('Hurry up! Time is running out!');
+                        }
+                    } else {
+                        document.getElementById('timeLeft').style.color = '#FFD700';
+                    }
+                    
+                    // Time's up
+                    if (timeLeft <= 0) {
+                        clearInterval(timerInterval);
+                        loseLife();
+                    }
+                }
+            }, 1000);
+        }
+
+        // Lose a life
+        function loseLife() {
+            lives--;
+            updateLivesDisplay();
+            
+            if (lives <= 0) {
+                gameOver();
+            } else {
+                playSound('gameOver');
+                showNotification(`Time's up! ${lives} lives remaining.`);
+                speak(`Time's up! You have ${lives} lives remaining.`);
+                resetLevel();
+            }
+        }
+
+        // Game over
+        function gameOver() {
+            gameRunning = false;
+            clearInterval(timerInterval);
+            
+            document.getElementById('gameOverTitle').textContent = 'Game Over';
+            document.getElementById('gameOverMessage').textContent = `You've run out of lives! Final Score: ${score}`;
+            document.getElementById('gameOverModal').style.display = 'flex';
+            
+            playSound('gameOver');
+            speak('Game over! You have run out of lives.');
+        }
+
+        // Restart game
+        function restartGame() {
+            currentLevel = 1;
+            score = 0;
+            lives = 3;
+            completedLevels = [];
+            document.getElementById('currentScore').textContent = score;
+            updateLivesDisplay();
+            loadLevel(1);
+            closeGameOver();
+        }
+
+        // Close game over modal
+        function closeGameOver() {
+            document.getElementById('gameOverModal').style.display = 'none';
+        }
+
+        // Ball class
+        class Ball {
+            constructor(x, y, radius) {
+                this.x = x;
+                this.y = y;
+                this.radius = radius;
+                this.vx = 0;
+                this.vy = 0;
+                this.color = '#ff6b6b';
+                this.trail = [];
+                this.hoverForce = 0;
+            }
+
+            update() {
+                if (gamePaused) return;
+                
+                // Apply gravity
+                this.vy += gravity;
+                
+                // Apply friction
+                this.vx *= friction;
+                this.vy *= friction;
+                
+                // Apply hover force if mouse is over ball
+                if (isMouseOverBall && exit) {
+                    const dx = exit.x - this.x;
+                    const dy = exit.y - this.y;
+                    const distance = Math.sqrt(dx * dx + dy * dy);
+                    
+                    if (distance > 0) {
+                        const force = 0.5;
+                        this.vx += (dx / distance) * force;
+                        this.vy += (dy / distance) * force;
+                    }
+                }
+                
+                // Update position
+                this.x += this.vx;
+                this.y += this.vy;
+                
+                // Add to trail
+                this.trail.push({ x: this.x, y: this.y });
+                if (this.trail.length > 20) {
+                    this.trail.shift();
+                }
+                
+                // Boundary collision
+                if (this.x - this.radius < 0) {
+                    this.x = this.radius;
+                    this.vx = -this.vx * bounce;
+                    playSound('bounce');
+                }
+                if (this.x + this.radius > canvas.width) {
+                    this.x = canvas.width - this.radius;
+                    this.vx = -this.vx * bounce;
+                    playSound('bounce');
+                }
+                if (this.y - this.radius < 0) {
+                    this.y = this.radius;
+                    this.vy = -this.vy * bounce;
+                    playSound('bounce');
+                }
+                if (this.y + this.radius > canvas.height) {
+                    this.y = canvas.height - this.radius;
+                    this.vy = -this.vy * bounce;
+                    playSound('bounce');
+                    
+                    // If ball is moving very slowly, stop it
+                    if (Math.abs(this.vy) < 0.5) {
+                        this.vy = 0;
+                    }
+                }
+                
+                // Check collision with obstacles
+                for (const obstacle of obstacles) {
+                    if (this.checkCollision(obstacle)) {
+                        this.resolveCollision(obstacle);
+                        playSound('bounce');
+                    }
+                }
+                
+                // Check if ball reached exit
+                if (exit && this.checkCollision(exit)) {
+                    levelComplete();
+                }
+            }
+
+            checkCollision(obj) {
+                const dx = this.x - obj.x;
+                const dy = this.y - obj.y;
+                const distance = Math.sqrt(dx * dx + dy * dy);
+                return distance < this.radius + obj.radius;
+            }
+
+            resolveCollision(obj) {
+                const dx = this.x - obj.x;
+                const dy = this.y - obj.y;
+                const distance = Math.sqrt(dx * dx + dy * dy);
+                
+                // Normalize
+                const nx = dx / distance;
+                const ny = dy / distance;
+                
+                // Minimum translation distance
+                const mtd = (this.radius + obj.radius - distance);
+                
+                // Push the ball away from the obstacle
+                this.x += nx * mtd;
+                this.y += ny * mtd;
+                
+                // Calculate reflection
+                const dot = this.vx * nx + this.vy * ny;
+                this.vx = (this.vx - 2 * dot * nx) * bounce;
+                this.vy = (this.vy - 2 * dot * ny) * bounce;
+            }
+
+            draw() {
+                // Draw trail
+                ctx.beginPath();
+                for (let i = 0; i < this.trail.length; i++) {
+                    const point = this.trail[i];
+                    const alpha = i / this.trail.length;
+                    ctx.globalAlpha = alpha * 0.5;
+                    ctx.fillStyle = this.color;
+                    ctx.arc(point.x, point.y, this.radius * alpha, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+                ctx.globalAlpha = 1;
+                
+                // Draw ball
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, this.radius, 0, Math.PI * 2);
+                ctx.fillStyle = this.color;
+                ctx.fill();
+                ctx.strokeStyle = '#fff';
+                ctx.lineWidth = 2;
+                ctx.stroke();
+                
+                // Draw highlight
+                ctx.beginPath();
+                ctx.arc(this.x - this.radius * 0.3, this.y - this.radius * 0.3, this.radius * 0.2, 0, Math.PI * 2);
+                ctx.fillStyle = 'rgba(255, 255, 255, 0.8)';
+                ctx.fill();
+                
+                // Draw hover effect
+                if (isMouseOverBall) {
+                    ctx.beginPath();
+                    ctx.arc(this.x, this.y, this.radius + 5, 0, Math.PI * 2);
+                    ctx.strokeStyle = '#FFD700';
+                    ctx.lineWidth = 2;
+                    ctx.stroke();
+                }
+            }
+        }
+
+        // Obstacle class
+        class Obstacle {
+            constructor(x, y, radius, type = 'static') {
+                this.x = x;
+                this.y = y;
+                this.radius = radius;
+                this.type = type;
+                this.color = type === 'moving' ? '#4CAF50' : '#9C27B0';
+                this.vx = type === 'moving' ? (Math.random() * 4 - 2) : 0;
+                this.vy = type === 'moving' ? (Math.random() * 4 - 2) : 0;
+                this.moveRange = type === 'moving' ? 100 : 0;
+                this.startX = x;
+                this.startY = y;
+            }
+
+            update() {
+                if (gamePaused || this.type !== 'moving') return;
+                
+                this.x += this.vx;
+                this.y += this.vy;
+                
+                // Reverse direction if reached move range
+                if (Math.abs(this.x - this.startX) > this.moveRange) {
+                    this.vx = -this.vx;
+                }
+                if (Math.abs(this.y - this.startY) > this.moveRange) {
+                    this.vy = -this.vy;
+                }
+            }
+
+            draw() {
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, this.radius, 0, Math.PI * 2);
+                ctx.fillStyle = this.color;
+                ctx.fill();
+                ctx.strokeStyle = '#fff';
+                ctx.lineWidth = 2;
+                ctx.stroke();
+                
+                // Draw pattern based on type
+                if (this.type === 'moving') {
+                    ctx.beginPath();
+                    ctx.arc(this.x, this.y, this.radius * 0.6, 0, Math.PI * 2);
+                    ctx.strokeStyle = '#fff';
+                    ctx.lineWidth = 1;
+                    ctx.stroke();
+                }
+            }
+        }
+
+        // Exit class
+        class Exit {
+            constructor(x, y, radius) {
+                this.x = x;
+                this.y = y;
+                this.radius = radius;
+                this.pulse = 0;
+                this.rotation = 0;
+            }
+
+            update() {
+                if (gamePaused) return;
+                this.pulse += 0.05;
+                this.rotation += 0.02;
+            }
+
+            draw() {
+                const pulseFactor = 1 + Math.sin(this.pulse) * 0.1;
+                
+                // Draw exit portal
+                ctx.save();
+                ctx.translate(this.x, this.y);
+                ctx.rotate(this.rotation);
+                
+                // Outer ring
+                ctx.beginPath();
+                ctx.arc(0, 0, this.radius * pulseFactor, 0, Math.PI * 2);
+                ctx.fillStyle = '#00BCD4';
+                ctx.fill();
+                ctx.strokeStyle = '#fff';
+                ctx.lineWidth = 2;
+                ctx.stroke();
+                
+                // Inner ring
+                ctx.beginPath();
+                ctx.arc(0, 0, this.radius * 0.7 * pulseFactor, 0, Math.PI * 2);
+                ctx.fillStyle = '#0097A7';
+                ctx.fill();
+                
+                // Center
+                ctx.beginPath();
+                ctx.arc(0, 0, this.radius * 0.4 * pulseFactor, 0, Math.PI * 2);
+                ctx.fillStyle = '#006064';
+                ctx.fill();
+                
+                // Draw exit symbol
+                ctx.fillStyle = '#fff';
+                ctx.font = 'bold 20px Arial';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText('EXIT', 0, 0);
+                
+                ctx.restore();
+            }
+        }
+
+        // Load level
+        function loadLevel(level) {
+            currentLevel = level;
+            document.getElementById('currentLevel').textContent = level;
+            
+            // Clear existing objects
+            ball = null;
+            obstacles = [];
+            exit = null;
+            gameRunning = false;
+            clearInterval(timerInterval);
+            
+            // Create level based on level number
+            const levelComplexity = Math.min(level, 100);
+            const obstacleCount = Math.floor(levelComplexity / 10) + 1;
+            
+            // Create exit
+            exit = new Exit(
+                canvas.width - 100,
+                canvas.height - 100,
+                30
+            );
+            
+            // Create obstacles
+            for (let i = 0; i < obstacleCount; i++) {
+                const isMoving = level > 20 && Math.random() > 0.7;
+                const obstacle = new Obstacle(
+                    100 + Math.random() * (canvas.width - 200),
+                    100 + Math.random() * (canvas.height - 200),
+                    15 + Math.random() * 20,
+                    isMoving ? 'moving' : 'static'
+                );
+                
+                // Make sure obstacle doesn't overlap with exit
+                const dx = obstacle.x - exit.x;
+                const dy = obstacle.y - exit.y;
+                const distance = Math.sqrt(dx * dx + dy * dy);
+                if (distance < obstacle.radius + exit.radius + 50) {
+                    i--; // Try again
+                    continue;
+                }
+                
+                obstacles.push(obstacle);
+            }
+            
+            // Update level selector
+            initLevelSelector();
+            
+            // Draw initial state
+            draw();
+            
+            // Speak level info
+            speak(`Level ${level} loaded. Drop the ball and hover to guide it to the exit.`);
+        }
+
+        // Drop ball
+        function dropBall() {
+            if (gameRunning) return;
+            
+            ball = new Ball(100, 100, 15);
+            gameRunning = true;
+            attempts++;
+            startTimer();
+            
+            playSound('drop');
+            speak('Ball dropped. Hover over it to guide to the exit!');
+            
+            // Start game loop
+            gameLoop();
+        }
+
+        // Reset level
+        function resetLevel() {
+            ball = null;
+            gameRunning = false;
+            clearInterval(timerInterval);
+            document.getElementById('timeLeft').textContent = '30';
+            document.getElementById('timeLeft').style.color = '#FFD700';
+            draw();
+            speak('Level reset');
+        }
+
+        // Toggle pause
+        function togglePause() {
+            gamePaused = !gamePaused;
+            speak(gamePaused ? 'Game paused' : 'Game resumed');
+        }
+
+        // Level complete
+        function levelComplete() {
+            gameRunning = false;
+            clearInterval(timerInterval);
+            score += Math.max(100 - attempts * 5 + timeLeft, 10);
+            document.getElementById('currentScore').textContent = score;
+            
+            if (!completedLevels.includes(currentLevel)) {
+                completedLevels.push(currentLevel);
+            }
+            
+            playSound('levelComplete');
+            showNotification(`Level ${currentLevel} completed! Score: ${score}`);
+            speak(`Level ${currentLevel} completed!`);
+            
+            // Update level selector
+            initLevelSelector();
+            
+            // Auto advance to next level after a delay
+            setTimeout(() => {
+                if (currentLevel < 100) {
+                    loadLevel(currentLevel + 1);
+                } else {
+                    showNotification('Congratulations! You completed all 100 levels!');
+                    speak('Congratulations! You completed all 100 levels!');
+                }
+            }, 2000);
+        }
+
+        // Game loop
+        function gameLoop() {
+            if (!gameRunning) return;
+            
+            update();
+            draw();
+            requestAnimationFrame(gameLoop);
+        }
+
+        // Update game state
+        function update() {
+            if (ball) {
+                ball.update();
+            }
+            
+            for (const obstacle of obstacles) {
+                obstacle.update();
+            }
+            
+            if (exit) {
+                exit.update();
+            }
+        }
+
+        // Draw game
+        function draw() {
+            // Clear canvas
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            
+            // Draw background
+            const gradient = ctx.createLinearGradient(0, 0, 0, canvas.height);
+            gradient.addColorStop(0, '#87CEEB');
+            gradient.addColorStop(1, '#1E90FF');
+            ctx.fillStyle = gradient;
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            
+            // Draw grid
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.1)';
+            ctx.lineWidth = 1;
+            for (let x = 0; x < canvas.width; x += 50) {
+                ctx.beginPath();
+                ctx.moveTo(x, 0);
+                ctx.lineTo(x, canvas.height);
+                ctx.stroke();
+            }
+            for (let y = 0; y < canvas.height; y += 50) {
+                ctx.beginPath();
+                ctx.moveTo(0, y);
+                ctx.lineTo(canvas.width, y);
+                ctx.stroke();
+            }
+            
+            // Draw obstacles
+            for (const obstacle of obstacles) {
+                obstacle.draw();
+            }
+            
+            // Draw exit
+            if (exit) {
+                exit.draw();
+            }
+            
+            // Draw ball
+            if (ball) {
+                ball.draw();
+            }
+            
+            // Draw drop point if ball not dropped
+            if (!ball && !gameRunning) {
+                ctx.beginPath();
+                ctx.arc(100, 100, 15, 0, Math.PI * 2);
+                ctx.fillStyle = 'rgba(255, 107, 107, 0.5)';
+                ctx.fill();
+                ctx.strokeStyle = '#fff';
+                ctx.lineWidth = 2;
+                ctx.setLineDash([5, 5]);
+                ctx.stroke();
+                ctx.setLineDash([]);
+                
+                // Draw arrow pointing down
+                ctx.beginPath();
+                ctx.moveTo(100, 130);
+                ctx.lineTo(100, 160);
+                ctx.lineTo(90, 150);
+                ctx.moveTo(100, 160);
+                ctx.lineTo(110, 150);
+                ctx.strokeStyle = '#fff';
+                ctx.lineWidth = 2;
+                ctx.stroke();
+            }
+            
+            // Draw pause overlay
+            if (gamePaused) {
+                ctx.fillStyle = 'rgba(0, 0, 0, 0.5)';
+                ctx.fillRect(0, 0, canvas.width, canvas.height);
+                
+                ctx.fillStyle = '#fff';
+                ctx.font = '48px Arial';
+                ctx.textAlign = 'center';
+                ctx.fillText('PAUSED', canvas.width / 2, canvas.height / 2);
+            }
+            
+            // Draw instruction
+            if (!ball && !gameRunning) {
+                ctx.fillStyle = 'rgba(255, 255, 255, 0.8)';
+                ctx.font = '16px Arial';
+                ctx.textAlign = 'center';
+                ctx.fillText('Drop the ball and hover over it to guide to the exit!', canvas.width / 2, canvas.height - 30);
+            }
+        }
+
+        // Mouse events
+        canvas.addEventListener('mousemove', (e) => {
+            const rect = canvas.getBoundingClientRect();
+            mouseX = e.clientX - rect.left;
+            mouseY = e.clientY - rect.top;
+            
+            // Check if mouse is over ball
+            if (ball) {
+                const dx = mouseX - ball.x;
+                const dy = mouseY - ball.y;
+                const distance = Math.sqrt(dx * dx + dy * dy);
+                isMouseOverBall = distance < ball.radius + 10;
+            } else {
+                isMouseOverBall = false;
+            }
+        });
+
+        canvas.addEventListener('mouseleave', () => {
+            isMouseOverBall = false;
+        });
+
+        // Play sound
+        function playSound(soundName) {
+            if (sounds[soundName]) {
+                const volume = document.getElementById('volumeSlider').value / 100;
+                sounds[soundName].volume = volume;
+                sounds[soundName].currentTime = 0;
+                sounds[soundName].play().catch(e => console.log('Audio play failed:', e));
+            }
+        }
+
+        // Text-to-speech
+        function speak(text) {
+            if (!voiceEnabled) return;
+            
+            if ('speechSynthesis' in window) {
+                const utterance = new SpeechSynthesisUtterance(text);
+                const volume = document.getElementById('volumeSlider').value / 100;
+                utterance.volume = volume;
+                utterance.rate = 1.2;
+                speechSynthesis.speak(utterance);
+            }
+        }
+
+        // Toggle voice
+        function toggleVoice() {
+            voiceEnabled = !voiceEnabled;
+            const voiceToggle = document.getElementById('voiceToggle');
+            voiceToggle.textContent = `Voice: ${voiceEnabled ? 'ON' : 'OFF'}`;
+            voiceToggle.classList.toggle('disabled', !voiceEnabled);
+            
+            if (voiceEnabled) {
+                speak('Voice enabled');
+            }
+        }
+
+        // Show notification
+        function showNotification(message) {
+            const notification = document.getElementById('notification');
+            notification.textContent = message;
+            notification.classList.add('show');
+            
+            setTimeout(() => {
+                notification.classList.remove('show');
+            }, 3000);
+        }
+
+        // Tab functionality
+        function openTab(evt, tabName) {
+            const tabContents = document.getElementsByClassName('tab-content');
+            for (let i = 0; i < tabContents.length; i++) {
+                tabContents[i].classList.remove('active');
+            }
+            
+            const tabButtons = document.getElementsByClassName('tab-button');
+            for (let i = 0; i < tabButtons.length; i++) {
+                tabButtons[i].classList.remove('active');
+            }
+            
+            document.getElementById(tabName).classList.add('active');
+            evt.currentTarget.classList.add('active');
+        }
+
+        // Initialize HUD Encyclopedia
+        function initHUDEncyclopedia() {
+            const encyclopediaContainer = document.getElementById('encyclopediaContainer');
+            
+            const categories = [
+                {
+                    title: "Core Player Status",
+                    elements: [
+                        { id: 1, name: "Health Bar", description: "Visual representation of player's current health status" },
+                        { id: 2, name: "Health Number", description: "Numerical display of player's exact health value" },
+                        { id: 3, name: "Shield Bar", description: "Visual representation of protective shield status" },
+                        { id: 4, name: "Shield Number", description: "Numerical display of shield strength" },
+                        { id: 5, name: "Stamina Bar", description: "Visual representation of player's energy for actions" },
+                        { id: 6, name: "Stamina Number", description: "Numerical display of stamina value" },
+                        { id: 7, name: "Mana Bar", description: "Visual representation of magical energy or power" },
+                        { id: 8, name: "Mana Number", description: "Numerical display of mana or magic points" },
+                        { id: 9, name: "Oxygen Bar", description: "Visual representation of remaining oxygen when underwater" },
+                        { id: 10, name: "Oxygen Number", description: "Numerical display of oxygen level" },
+                        { id: 11, name: "Hunger Meter", description: "Visual representation of character's hunger level" },
+                        { id: 12, name: "Thirst Meter", description: "Visual representation of character's thirst level" },
+                        { id: 13, name: "Temperature", description: "Display of environmental or character temperature" },
+                        { id: 14, name: "Radiation Meter", description: "Visual representation of radiation exposure" },
+                        { id: 15, name: "Status Effects", description: "Icons showing active buffs, debuffs, or conditions" },
+                        { id: 16, name: "Effect Timers", description: "Numerical or visual countdown for status effects" },
+                        { id: 17, name: "XP Bar", description: "Visual representation of experience points toward next level" },
+                        { id: 18, name: "XP Number", description: "Numerical display of experience points" },
+                        { id: 19, name: "Level Indicator", description: "Display of character's current level" },
+                        { id: 20, name: "Currency Display", description: "Show amount of in-game money or resources" }
+                    ]
+                },
+                {
+                    title: "Combat & Action",
+                    elements: [
+                        { id: 21, name: "Ammo Counter", description: "Display of remaining ammunition in current weapon" },
+                        { id: 22, name: "Ammo Reserve", description: "Display of total ammunition carried" },
+                        { id: 23, name: "Weapon Icon", description: "Visual representation of currently equipped weapon" },
+                        { id: 24, name: "Weapon Name", description: "Text display of currently equipped weapon" },
+                        { id: 25, name: "Fire Mode", description: "Display of current weapon firing mode" },
+                        { id: 26, name: "Reload Indicator", description: "Visual or numerical display of reload progress" },
+                        { id: 27, name: "Ability Icons", description: "Visual representation of available abilities or powers" },
+                        { id: 28, name: "Cooldown Timers", description: "Visual countdown for ability reuse" },
+                        { id: 29, name: "Grenade Count", description: "Display of available throwable items" },
+                        { id: 30, name: "Melee Indicator", description: "Visual cue for melee attack readiness" },
+                        { id: 31, name: "Combo Counter", description: "Display of consecutive successful actions" },
+                        { id: 32, name: "Critical Hit", description: "Visual feedback for critical damage" },
+                        { id: 33, name: "Hit Marker", description: "Visual confirmation of successful hit" },
+                        { id: 34, name: "Damage Numbers", description: "Floating text showing damage dealt" },
+                        { id: 35, name: "Lock-On Indicator", description: "Visual cue for targeting enemies" },
+                        { id: 36, name: "ADS Indicator", description: "Visual cue for aiming down sights" },
+                        { id: 37, name: "Recoil Indicator", description: "Visual representation of weapon recoil" },
+                        { id: 38, name: "Spread Indicator", description: "Visual representation of bullet spread" }
+                    ]
+                },
+                {
+                    title: "Navigation & Objectives",
+                    elements: [
+                        { id: 39, name: "Minimap", description: "Small map showing surrounding area" },
+                        { id: 40, name: "Compass", description: "Directional indicator showing orientation" },
+                        { id: 41, name: "Objective Marker", description: "Visual indicator of current objective location" },
+                        { id: 42, name: "Objective Text", description: "Text description of current objective" },
+                        { id: 43, name: "Waypoint Marker", description: "Custom marker placed by player" },
+                        { id: 44, name: "Quest Log", description: "List of active and completed quests" },
+                        { id: 45, name: "Sub-Objectives", description: "Display of smaller tasks within main objective" },
+                        { id: 46, name: "Distance to Goal", description: "Numerical display of distance to objective" },
+                        { id: 47, name: "Map Ping System", description: "System for marking locations on map" },
+                        { id: 48, name: "Location Name", description: "Text display of current area name" },
+                        { id: 49, name: "Pathfinding", description: "Visual guide showing route to destination" }
+                    ]
+                },
+                {
+                    title: "Character & Inventory",
+                    elements: [
+                        { id: 50, name: "Inventory Icon", description: "Button to access character inventory" },
+                        { id: 51, name: "Quick Slots", description: "Hotkey-accessible item slots" },
+                        { id: 52, name: "Slot Highlight", description: "Visual indication of selected slot" },
+                        { id: 53, name: "Equipment Slots", description: "Visual representation of equipped gear" },
+                        { id: 54, name: "Character Portrait", description: "Visual representation of player character" },
+                        { id: 55, name: "Party Status", description: "Display of companion health and status" },
+                        { id: 56, name: "Pet Status", description: "Display of pet health and status" }
+                    ]
+                },
+                {
+                    title: "Vehicle & Mount HUDs",
+                    elements: [
+                        { id: 57, name: "Vehicle Health", description: "Visual representation of vehicle condition" },
+                        { id: 58, name: "Speedometer", description: "Display of current vehicle speed" },
+                        { id: 59, name: "Tachometer", description: "Display of engine RPM" },
+                        { id: 60, name: "Fuel Gauge", description: "Visual representation of remaining fuel" },
+                        { id: 61, name: "Vehicle Ammo", description: "Display of vehicle weapon ammunition" },
+                        { id: 62, name: "Boost Meter", description: "Visual representation of boost availability" },
+                        { id: 63, name: "Landing Gear", description: "Indicator of landing gear status" },
+                        { id: 64, name: "System Status", description: "Display of vehicle system conditions" },
+                        { id: 65, name: "Mount Stamina", description: "Visual representation of mount energy" }
+                    ]
+                },
+                {
+                    title: "Contextual & Interactive",
+                    elements: [
+                        { id: 66, name: "Interaction Prompt", description: "Visual cue for available interactions" },
+                        { id: 67, name: "Loot Indicator", description: "Visual marker for collectible items" },
+                        { id: 68, name: "Talk Icon", description: "Visual cue for available dialogue" },
+                        { id: 69, name: "Stance Indicator", description: "Display of current character stance" },
+                        { id: 70, name: "Stealth Meter", description: "Visual representation of visibility to enemies" },
+                        { id: 71, name: "Sound Meter", description: "Visual representation of noise level" },
+                        { id: 72, name: "Cover Indicator", description: "Visual cue for available cover" },
+                        { id: 73, name: "Grappling Hook", description: "Visual representation of grappling tool" },
+                        { id: 74, name: "Climbing Progress", description: "Visual indicator of climbing completion" },
+                        { id: 75, name: "Swimming Depth", description: "Display of current depth underwater" },
+                        { id: 76, name: "QTE Prompt", description: "Visual cue for quick time events" },
+                        { id: 77, name: "Dialogue Choice", description: "Visual representation of dialogue options" },
+                        { id: 78, name: "Crafting Queue", description: "Display of items being crafted" }
+                    ]
+                },
+                {
+                    title: "Game State & System",
+                    elements: [
+                        { id: 79, name: "Score Display", description: "Numerical display of player score" },
+                        { id: 80, name: "Time Limit", description: "Display of remaining time" },
+                        { id: 81, name: "Round Indicator", description: "Display of current round or wave" },
+                        { id: 82, name: "K/D Ratio", description: "Display of kills to deaths ratio" },
+                        { id: 83, name: "Team Status", description: "Display of teammate health and status" },
+                        { id: 84, name: "Ping Indicator", description: "Display of network connection quality" },
+                        { id: 85, name: "FPS Counter", description: "Display of frames per second" },
+                        { id: 86, name: "Notification Feed", description: "Scrolling list of game events" },
+                        { id: 87, name: "Warning Icons", description: "Visual alerts for dangers or threats" },
+                        { id: 88, name: "Pause Indicator", description: "Visual cue that game is paused" },
+                        { id: 89, name: "Saving Icon", description: "Visual indication that game is saving" },
+                        { id: 90, name: "Achievement Popup", description: "Notification for unlocked achievements" },
+                        { id: 91, name: "Level Up Notification", description: "Visual cue for character advancement" },
+                        { id: 92, name: "Voice Chat Indicator", description: "Display of voice chat status" }
+                    ]
+                },
+                {
+                    title: "Modern & Advanced",
+                    elements: [
+                        { id: 93, name: "Diegetic UI", description: "Interface elements integrated into game world" },
+                        { id: 94, name: "Dynamic HUD", description: "Interface that changes based on context" },
+                        { id: 95, name: "Objective Pathing", description: "Visual guide showing optimal route" },
+                        { id: 96, name: "Resource Indicator", description: "Display of collectible resources" },
+                        { id: 97, name: "Interaction Clues", description: "Subtle hints for available interactions" },
+                        { id: 98, name: "Accessibility Options", description: "Settings to improve game accessibility" },
+                        { id: 99, name: "Customizable HUD", description: "Interface that can be modified by player" },
+                        { id: 100, name: "HUD Opacity Control", description: "Setting to adjust interface transparency" }
+                    ]
+                }
+            ];
+            
+            encyclopediaContainer.innerHTML = '';
+            
+            for (const category of categories) {
+                const categoryDiv = document.createElement('div');
+                categoryDiv.className = 'hud-category';
+                
+                const titleDiv = document.createElement('div');
+                titleDiv.className = 'category-title';
+                titleDiv.textContent = category.title;
+                categoryDiv.appendChild(titleDiv);
+                
+                for (const element of category.elements) {
+                    const elementDiv = document.createElement('div');
+                    elementDiv.className = 'hud-element';
+                    
+                    const numberSpan = document.createElement('span');
+                    numberSpan.className = 'element-number';
+                    numberSpan.textContent = element.id;
+                    
+                    const nameDiv = document.createElement('div');
+                    nameDiv.className = 'element-name';
+                    nameDiv.textContent = element.name;
+                    
+                    const descriptionDiv = document.createElement('div');
+                    descriptionDiv.className = 'element-description';
+                    descriptionDiv.textContent = element.description;
+                    
+                    elementDiv.appendChild(numberSpan);
+                    elementDiv.appendChild(nameDiv);
+                    elementDiv.appendChild(descriptionDiv);
+                    
+                    categoryDiv.appendChild(elementDiv);
+                }
+                
+                encyclopediaContainer.appendChild(categoryDiv);
+            }
+        }
+
+        // Initialize game
+        function initGame() {
+            updateLivesDisplay();
+            initLevelSelector();
+            loadLevel(1);
+            initHUDEncyclopedia();
+            
+            // Volume control
+            document.getElementById('volumeSlider').addEventListener('input', function() {
+                const volume = this.value / 100;
+                for (const sound in sounds) {
+                    sounds[sound].volume = volume;
+                }
+            });
+        }
+
+        // Start the game when page loads
+        window.onload = initGame;
+    </script>
+</body>
+</html>
